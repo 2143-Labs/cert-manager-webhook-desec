@@ -8,6 +8,12 @@
 # here is recommended.
 groupName: acme.2143.me
 
+# Which solver this release serves: desec or native-txt (passed as SOLVER).
+# One per release: cert-manager's webhook library cannot serve two solvers
+# from one process (cert-manager/cert-manager#7656), so run a second release
+# with its own groupName for the other.
+solver: desec
+
 certManager:
   namespace: cert-manager
   serviceAccountName: cert-manager

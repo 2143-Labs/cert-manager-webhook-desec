@@ -13,6 +13,7 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/2143-Labs/cert-manager-webhook-desec/desec"
+	"github.com/cert-manager/cert-manager/pkg/acme/webhook"
 	"github.com/cert-manager/cert-manager/pkg/acme/webhook/apis/acme/v1alpha1"
 	"github.com/cert-manager/cert-manager/pkg/acme/webhook/cmd"
 	cmmeta "github.com/cert-manager/cert-manager/pkg/apis/meta/v1"
@@ -39,15 +40,29 @@ func main() {
 		panic("GROUP_NAME must be specified")
 	}
 
-	// This will register our custom DNS provider with the webhook serving
-	// library, making it available as an API under the provided GroupName.
-	// You can register multiple DNS provider implementations with a single
-	// webhook, where the Name() method will be used to disambiguate between
-	// the different implementations.
-	cmd.RunWebhookServer(GroupName,
-		&deSECDNSProviderSolver{},
-		&nativeTxtSolver{},
-	)
+	solvers, err := selectSolvers(os.Getenv("SOLVER"))
+	if err != nil {
+		panic(err.Error())
+	}
+
+	// One solver per process. cert-manager's webhook library names each
+	// solver's OpenAPI operation after the request type, so two solvers in one
+	// process collide ("duplicate Operation ID ...ChallengePayload") and the
+	// server exits at startup (cert-manager/cert-manager#7656). Serve another
+	// solver from a second release with its own GROUP_NAME.
+	cmd.RunWebhookServer(GroupName, solvers...)
+}
+
+// selectSolvers returns the single solver named by SOLVER; empty means desec,
+// so existing releases that do not set it keep their behaviour.
+func selectSolvers(name string) ([]webhook.Solver, error) {
+	switch name {
+	case "", "desec":
+		return []webhook.Solver{&deSECDNSProviderSolver{}}, nil
+	case "native-txt":
+		return []webhook.Solver{&nativeTxtSolver{}}, nil
+	}
+	return nil, fmt.Errorf("SOLVER=%q: want desec or native-txt", name)
 }
 
 // deSECDNSProviderSolver implements the provider-specific logic needed to
