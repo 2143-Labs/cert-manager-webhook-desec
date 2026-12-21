@@ -46,6 +46,7 @@ func main() {
 	// the different implementations.
 	cmd.RunWebhookServer(GroupName,
 		&deSECDNSProviderSolver{},
+		&nativeTxtSolver{},
 	)
 }
 
