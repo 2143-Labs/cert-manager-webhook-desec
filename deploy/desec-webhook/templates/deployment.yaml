@@ -30,6 +30,8 @@ spec:
           env:
             - name: GROUP_NAME
               value: {{ .Values.groupName | quote }}
+            - name: SOLVER
+              value: {{ .Values.solver | quote }}
           ports:
             - name: https
               containerPort: 443
