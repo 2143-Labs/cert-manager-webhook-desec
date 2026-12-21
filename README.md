@@ -52,6 +52,16 @@ Use the following check the deployed certificate, replacing _test-example-com-tl
 $ kubectl get secret test-example-com-tls -o json | jq -r '.data."tls.crt"' | base64 -d | openssl x509 -text -noout
 ```
 
+### The `native-txt` solver
+
+The same webhook also serves a second solver, `solverName: native-txt`, under
+the same group. It is a no-op: `Present` and `CleanUp` only log and write no
+DNS record. It exists for zones whose authoritative servers render the
+`_acme-challenge` TXT records themselves from the cert-manager `Challenge`
+objects (2143-Labs/cloud-argo's cloud-dns `zonegen`). Use it only with an
+issuer whose selector is limited to such zones, and with
+`waitInsteadOfSelfCheck` long enough for those servers to publish the record.
+
 ## Building
 
 ```bash
